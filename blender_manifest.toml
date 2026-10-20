@@ -1,0 +1,27 @@
+schema_version = "1.0.0"
+
+id = "jexport"
+version = "2.6.0"
+name = "JExport"
+tagline = "One-click Unreal FBX export with merge tags and naming rules"
+maintainer = "Jac Rossiter"
+type = "add-on"
+website = "https://github.com/JacRossiter/JExport"
+tags = ["Import-Export", "Game Engine"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Write exported FBX files to disk"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "/.git/",
+  "/.github/",
+  "/tests/",
+  ".gitignore",
+  "*.zip",
+]
