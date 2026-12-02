@@ -360,6 +360,66 @@ check("not found" in raised and not os.path.exists(OUT), "missing preset stops e
 sc.jexport.fbx_preset = ""
 core.fbx_presets = real_presets
 
+# ---- a curve whose Geometry Nodes output a mesh is exported once, not twice
+from mathutils import Matrix
+wire_col = col("&SM_Wire")
+cu = bpy.data.curves.new("wire", 'CURVE')
+cu.dimensions = '3D'
+sp = cu.splines.new('POLY')
+sp.points.add(3)
+for i, pt in enumerate(sp.points):
+    pt.co = (i, 0, 0, 1)
+wire = bpy.data.objects.new("wire", cu)
+wire_col.objects.link(wire)
+ng = bpy.data.node_groups.new("WireTube", 'GeometryNodeTree')
+ng.interface.new_socket("Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
+ng.interface.new_socket("Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+n_in, n_out = ng.nodes.new("NodeGroupInput"), ng.nodes.new("NodeGroupOutput")
+n_mesh, n_prof = ng.nodes.new("GeometryNodeCurveToMesh"), ng.nodes.new("GeometryNodeCurvePrimitiveCircle")
+n_prof.inputs["Radius"].default_value = 0.1
+ng.links.new(n_in.outputs[0], n_mesh.inputs["Curve"])
+ng.links.new(n_prof.outputs["Curve"], n_mesh.inputs["Profile Curve"])
+ng.links.new(n_mesh.outputs["Mesh"], n_out.inputs[0])
+wire.modifiers.new("Tube", 'NODES').node_group = ng
+vl.update()
+dg = bpy.context.evaluated_depsgraph_get()
+once = bpy.data.meshes.new_from_object(wire.evaluated_get(dg), depsgraph=dg)
+expected = len(once.polygons)
+bpy.data.meshes.remove(once)
+temp = core.TempScene(bpy.context)
+try:
+    got = sum(len(m.polygons) for m in core._geometry_meshes(temp, [wire], dg, Matrix()))
+finally:
+    temp.cleanup()
+check(expected > 0 and got == expected, f"geometry nodes curve exported once: {got} faces, expected {expected}")
+
+# ---- UV channel names come from a part that has UVs, even when the first part has none
+uv_col = col("&SM_UVMix")
+bare = bpy.data.meshes.new("bare")
+bare.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
+uv_col.objects.link(bpy.data.objects.new("a_bare", bare))
+mapped = bpy.data.meshes.new("mapped")
+mapped.from_pydata([(2, 0, 0), (3, 0, 0), (2, 1, 0)], [], [(0, 1, 2)])
+mapped.uv_layers.new(name="UVMap")
+uv_col.objects.link(bpy.data.objects.new("b_mapped", mapped))
+vl.update()
+unit = next(u for u in core.gather_units(bpy.context) if u.name == "SM_UVMix")
+temp = core.TempScene(bpy.context)
+try:
+    main = core.build_unit(temp, unit, sc.jexport, bpy.context.evaluated_depsgraph_get())
+    uv_names = [uv.name for uv in main.data.uv_layers]
+finally:
+    temp.cleanup()
+check(uv_names == ["UVMap"], f"merged UV channel keeps its name: {uv_names}")
+
+# ---- Only & Collections leaves loose objects out of the list
+sc.jexport.merge_only = False
+loose = [u.name for u in core.gather_units(bpy.context) if not u.merge]
+sc.jexport.merge_only = True
+only = core.gather_units(bpy.context)
+sc.jexport.merge_only = False
+check(loose and only and all(u.merge for u in only), f"merge-only lists {len(only)} merge units, hides {len(loose)} loose")
+
 # ---- list tooltip carries the details that are no longer drawn as extra lines
 from types import SimpleNamespace
 tip_col = col("&SM_Tip_E1_Bkn1")

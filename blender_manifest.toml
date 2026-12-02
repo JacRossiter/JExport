@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "jexport"
-version = "2.6.0"
+version = "2.7.0"
 name = "JExport"
 tagline = "One-click Unreal FBX export with merge tags and naming rules"
 maintainer = "Jac Rossiter"

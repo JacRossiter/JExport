@@ -23,6 +23,12 @@ class JEXPORT_Settings(bpy.types.PropertyGroup):
         description="Plain (untagged) collections become sub-folders: "
                     "Weapons > Maces > &SM_Mace exports to <folder>/Weapons/Maces/SM_Mace.fbx",
     )
+    merge_only: BoolProperty(
+        name="Only & Collections",
+        default=False,
+        description="Export only & (merge) collections. Loose objects in plain collections are left out, "
+                    "which suits files that also hold reference meshes, kits and work in progress",
+    )
     centre: BoolProperty(
         name="Move to World Origin",
         default=True,

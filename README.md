@@ -54,6 +54,8 @@ In the outliner, right-click one or more collections > **JExport**:
 - **Export / Bake Folder:** `//` is relative to the .blend, e.g. `//../` is the folder above it.
 - **Collections as Folders:** plain collections become sub-folders:
   `Weapons > Maces > &SM_Mace` → `<export folder>/Weapons/Maces/SM_Mace.fbx`.
+- **Only & Collections:** export only `&` collections and leave loose objects out, for files that also hold
+  reference meshes and kits.
 - **Move to World Origin:** export with the pivot at world zero.
 - **FBX Preset:** pick any preset saved in Blender's FBX exporter (File > Export > FBX, the + next to Operator Presets).
   It controls scale, axes, smoothing, triangulation and so on. JExport always decides *what* goes in each file,

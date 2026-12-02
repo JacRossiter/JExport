@@ -172,6 +172,7 @@ class JEXPORT_PT_settings(_JExportPanel, bpy.types.Panel):
             box.alert = True
             box.label(text=str(e), icon='ERROR')
         col.prop(s, "collection_folders")
+        col.prop(s, "merge_only")
 
         col.prop(s, "centre")
 

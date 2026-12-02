@@ -249,6 +249,9 @@ def gather_units(context, bake=False, selected_only=False, name=None, within=Non
         _validate(group, context.scene.jexport)
         units += group
 
+    if context.scene.jexport.merge_only:
+        units = [u for u in units if u.merge]
+
     if name is not None:
         units = [u for u in units if u.name == name]
 
@@ -367,6 +370,10 @@ def _geometry_meshes(temp, objs, depsgraph, to_local):
     for inst in depsgraph.object_instances:
         if not inst.is_instance or inst.parent is None or inst.parent.original not in hosts:
             continue
+        # A curve whose Geometry Nodes output a mesh is listed as an instance of itself. That mesh
+        # is already in the object's own evaluated copy above, so adding it again doubles it.
+        if inst.object.original == inst.parent.original and inst.parent.original.type != 'MESH':
+            continue
         if inst.object.type in GEOMETRY_TYPES:
             meshes.append(_to_mesh(temp, inst.object, depsgraph, to_local @ inst.matrix_world))
     return [m for m in meshes if len(m.vertices)]
@@ -374,6 +381,10 @@ def _geometry_meshes(temp, objs, depsgraph, to_local):
 
 def _match_uv_names(meshes):
     """Name UV channels by index so join() lines them up instead of adding extra channels."""
+    # Take the names from the part with the most UV channels (the first part may have none),
+    # and put that part first, because join() keeps the first object's channels
+    lead = max(range(len(meshes)), key=lambda i: len(meshes[i].uv_layers))
+    meshes.insert(0, meshes.pop(lead))
     names = [uv.name for uv in meshes[0].uv_layers]
     for mesh in meshes[1:]:
         for uv in mesh.uv_layers:
